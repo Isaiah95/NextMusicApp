@@ -5,13 +5,16 @@ import { Song, Playlist } from '@/lib/types';
 import { getCategories, filterSongsByCategory } from '@/lib/categorize';
 import { savePlaylists, loadPlaylists } from '@/lib/storage';
 import SongItem from './SongItem';
+import PlaylistOrganizerAgent from './PlaylistOrganizerAgent';
 
 interface PlaylistManagerProps {
   songs: Song[];
   onPlaylistSelect: (playlist: Playlist) => void;
+  onUpdateSongs?: (songs: Song[]) => void;
+  onSongUpdate?: (song: Song) => void;
 }
 
-export default function PlaylistManager({ songs, onPlaylistSelect }: PlaylistManagerProps) {
+export default function PlaylistManager({ songs, onPlaylistSelect, onUpdateSongs }: PlaylistManagerProps) {
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [newPlaylistName, setNewPlaylistName] = useState('');
@@ -97,7 +100,7 @@ export default function PlaylistManager({ songs, onPlaylistSelect }: PlaylistMan
       </div>
 
       {/* Existing Playlists */}
-      <div>
+      <div className="mb-6">
         <h3 className="text-lg font-medium mb-2">Your Playlists</h3>
         {playlists.length === 0 ? (
           <p className="text-gray-400">No playlists created yet.</p>
@@ -128,6 +131,13 @@ export default function PlaylistManager({ songs, onPlaylistSelect }: PlaylistMan
           </div>
         )}
       </div>
+
+      {/* Playlist Organizer Agent */}
+      <PlaylistOrganizerAgent
+        songs={songs}
+        onCreatePlaylist={(playlist) => setPlaylists([...playlists, playlist])}
+        onUpdateSongs={onUpdateSongs || (() => {})}
+      />
     </div>
   );
 }

@@ -20,12 +20,15 @@ interface PlaylistProps {
   onSongSelect: (song: Song) => void;
   onSongRemove: (songId: string) => void;
   onSongsAdd: (songs: Song[]) => void; // Add this prop to handle adding multiple songs
+  onSongsClear: () => void;
 }
 
-export default function Playlist({ songs, currentSong, onSongSelect, onSongRemove, onSongsAdd }: PlaylistProps) {
+export default function Playlist({ songs, currentSong, onSongSelect, onSongRemove, onSongsAdd, onSongsClear }: PlaylistProps) {
   const [selectedFiles, setSelectedFiles] = useState<FileList | null>(null);
+  const [selectedFolderFiles, setSelectedFolderFiles] = useState<FileList | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
 
   const handleFilesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -34,72 +37,101 @@ export default function Playlist({ songs, currentSong, onSongSelect, onSongRemov
     }
   };
 
-  const addSongs = async () => {
-    if (selectedFiles) {
-      const audioFiles = Array.from(selectedFiles).filter(file => file.type.startsWith('audio/'));
+  const handleFolderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      setSelectedFolderFiles(files);
+    }
+  };
 
-      const newSongs: Song[] = [];
+  const processFiles = async (files: FileList) => {
+    const audioFiles = Array.from(files).filter(file => file.type.startsWith('audio/'));
 
-      for (const file of audioFiles) {
-        const url = URL.createObjectURL(file);
-        const audio = new Audio(url);
-        const duration = await new Promise<number>((resolve) => {
-          audio.onloadedmetadata = () => resolve(audio.duration);
-        });
+    const newSongs: Song[] = [];
 
-        // Parse metadata
-        let title = file.name.replace(/\.[^/.]+$/, ''); // Remove extension
-        let artist = 'Unknown'; // Default artist
-        let album: string | undefined;
-        let coverArt: string | undefined;
+    for (const file of audioFiles) {
+      const url = URL.createObjectURL(file);
+      const audio = new Audio(url);
+      const duration = await new Promise<number>((resolve) => {
+        audio.onloadedmetadata = () => resolve(audio.duration);
+      });
 
-        try {
-          const metadata = await parseBlob(file);
-          title = metadata.common.title || title;
-          artist = metadata.common.artist || artist;
-          album = metadata.common.album;
+      // Parse metadata
+      let title = file.name.replace(/\.[^/.]+$/, ''); // Remove extension
+      let artist = 'Unknown'; // Default artist
+      let album: string | undefined;
+      let coverArt: string | undefined;
 
-          // Extract cover art if available
-          if (metadata.common.picture && metadata.common.picture.length > 0) {
-            const picture = metadata.common.picture[0];
-            const blob = new Blob([new Uint8Array(picture.data)], { type: picture.format });
-            coverArt = URL.createObjectURL(blob);
-          }
-        } catch (error) {
-          console.warn('Failed to parse metadata for', file.name, error);
+      try {
+        const metadata = await parseBlob(file);
+        title = metadata.common.title || title;
+        artist = metadata.common.artist || artist;
+        album = metadata.common.album;
+
+        // Extract cover art if available
+        if (metadata.common.picture && metadata.common.picture.length > 0) {
+          const picture = metadata.common.picture[0];
+          const blob = new Blob([new Uint8Array(picture.data)], { type: picture.format });
+          coverArt = URL.createObjectURL(blob);
         }
-
-        const dataUrl = await fileToDataUrl(file);
-        let coverArtDataUrl: string | undefined;
-
-        if (coverArt) {
-          // If coverArt is a blob URL, convert it to data URL
-          const response = await fetch(coverArt);
-          const blob = await response.blob();
-          coverArtDataUrl = await fileToDataUrl(blob);
-        }
-
-        const newSong: Song = {
-          id: Date.now().toString() + Math.random().toString(),
-          title,
-          artist,
-          album,
-          duration,
-          url,
-          dataUrl,
-          coverArt,
-          coverArtDataUrl,
-        };
-
-        newSongs.push(newSong);
+      } catch (error) {
+        console.warn('Failed to parse metadata for', file.name, error);
       }
 
-      // Add all songs at once
-      onSongsAdd(newSongs);
+      const dataUrl = await fileToDataUrl(file);
+      let coverArtDataUrl: string | undefined;
+
+      if (coverArt) {
+        // If coverArt is a blob URL, convert it to data URL
+        const response = await fetch(coverArt);
+        const blob = await response.blob();
+        coverArtDataUrl = await fileToDataUrl(blob);
+      }
+
+      const newSong: Song = {
+        id: Date.now().toString() + Math.random().toString(),
+        title,
+        artist,
+        album,
+        duration,
+        url,
+        dataUrl,
+        coverArt,
+        coverArtDataUrl,
+      };
+
+      newSongs.push(newSong);
+    }
+
+    return newSongs;
+  };
+
+  const addSongs = async () => {
+    if (selectedFiles) {
+      const newSongs = await processFiles(selectedFiles);
+      // Filter out duplicates based on title, artist, and album
+      const existingKeys = new Set(songs.map(song => `${song.title}-${song.artist}-${song.album || ''}`));
+      const uniqueNewSongs = newSongs.filter(song => !existingKeys.has(`${song.title}-${song.artist}-${song.album || ''}`));
+      onSongsAdd(uniqueNewSongs);
 
       setSelectedFiles(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
+      }
+    }
+  };
+
+  const addFolderSongs = async () => {
+    if (selectedFolderFiles) {
+      const newSongs = await processFiles(selectedFolderFiles);
+      // Filter out duplicates based on title, artist, and album
+      const existingKeys = new Set(songs.map(song => `${song.title}-${song.artist}-${song.album || ''}`));
+      const uniqueNewSongs = newSongs.filter(song => !existingKeys.has(`${song.title}-${song.artist}-${song.album || ''}`));
+      onSongsAdd(uniqueNewSongs);
+
+      setSelectedFolderFiles(null);
+      if (folderInputRef.current) {
+        folderInputRef.current.value = '';
       }
     }
   };
@@ -111,7 +143,7 @@ export default function Playlist({ songs, currentSong, onSongSelect, onSongRemov
 
   return (
     <div className="bg-gray-800 p-4 rounded-lg text-white">
-      <h2 className="text-xl font-semibold mb-4">Playlist</h2>
+      <h2 className="text-xl font-semibold mb-4">Playlist ({songs.length} songs)</h2>
 
       <input
         type="text"
@@ -134,23 +166,57 @@ export default function Playlist({ songs, currentSong, onSongSelect, onSongRemov
       </div>
 
       <div className="border-t border-gray-700 pt-4">
-        <h3 className="text-lg font-medium mb-2">Add Songs</h3>
-        <div className="space-y-2">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="audio/*"
-            multiple
-            onChange={handleFilesChange}
-            className="w-full p-2 bg-gray-700 rounded text-white"
-          />
-          {selectedFiles && <p className="text-sm text-gray-400">Selected {selectedFiles.length} files</p>}
+        <div className="mb-4">
           <button
-            onClick={addSongs}
-            className="w-full p-2 bg-blue-600 hover:bg-blue-700 rounded transition-colors"
+            onClick={() => {
+              if (window.confirm('Are you sure you want to clear all songs? This action cannot be undone.')) {
+                onSongsClear();
+              }
+            }}
+            className="w-full p-2 bg-red-600 hover:bg-red-700 rounded transition-colors"
           >
-            Add Songs
+            Clear All Songs
           </button>
+        </div>
+
+        <h3 className="text-lg font-medium mb-2">Add Songs</h3>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">Upload Individual Files</label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="audio/*"
+              multiple
+              onChange={handleFilesChange}
+              className="w-full p-2 bg-gray-700 rounded text-white"
+            />
+            {selectedFiles && <p className="text-sm text-gray-400">Selected {selectedFiles.length} files</p>}
+            <button
+              onClick={addSongs}
+              className="w-full p-2 mt-2 bg-blue-600 hover:bg-blue-700 rounded transition-colors"
+            >
+              Add Selected Songs
+            </button>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-1">Upload Entire Folder</label>
+            <input
+              ref={folderInputRef}
+              type="file"
+              {...({ webkitdirectory: '' } as any)}
+              onChange={handleFolderChange}
+              className="w-full p-2 bg-gray-700 rounded text-white"
+            />
+            {selectedFolderFiles && <p className="text-sm text-gray-400">Selected {selectedFolderFiles.length} files from folder</p>}
+            <button
+              onClick={addFolderSongs}
+              className="w-full p-2 mt-2 bg-green-600 hover:bg-green-700 rounded transition-colors"
+            >
+              Add All Music from Folder
+            </button>
+          </div>
         </div>
       </div>
     </div>

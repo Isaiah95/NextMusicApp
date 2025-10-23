@@ -7,6 +7,7 @@ import PlaylistManager from '@/components/PlaylistManager';
 import { Song, Playlist as PlaylistType } from '@/lib/types';
 import { loadSongs, saveSongs, loadCurrentSongId, saveCurrentSongId } from '@/lib/storage';
 import { categorizeSong } from '@/lib/categorize';
+import { sampleSongs } from '@/lib/sampleSongs';
 
 export default function Home() {
   const [songs, setSongs] = useState<Song[]>([]);
@@ -47,8 +48,18 @@ export default function Home() {
         const loadedSongs = await loadSongs();
         const currentSongId = await loadCurrentSongId();
 
+        let songsToUse = loadedSongs;
+
+        // If no songs are loaded, use sample songs
+        if (loadedSongs.length === 0) {
+          songsToUse = sampleSongs.map(song => ({
+            ...song,
+            category: song.category || categorizeSong(song),
+          }));
+        }
+
         // Convert data URLs back to blob URLs for loaded songs
-        const songsWithBlobUrls = loadedSongs.map(song => ({
+        const songsWithBlobUrls = songsToUse.map(song => ({
           ...song,
           url: song.dataUrl, // Use dataUrl as url initially
           coverArt: song.coverArtDataUrl,
@@ -62,6 +73,9 @@ export default function Home() {
           if (current) {
             setCurrentSong(current);
           }
+        } else if (songsWithBlobUrls.length > 0) {
+          // If no current song and we have songs, set the first one
+          setCurrentSong(songsWithBlobUrls[0]);
         }
       } catch (error) {
         console.error('Failed to load data:', error);
@@ -95,6 +109,18 @@ export default function Home() {
     setCurrentSong(playlist.songs[0] || null);
   };
 
+  const handleSongUpdate = (updatedSong: Song) => {
+    setSongs(prevSongs => prevSongs.map(song => song.id === updatedSong.id ? updatedSong : song));
+    if (currentSong?.id === updatedSong.id) {
+      setCurrentSong(updatedSong);
+    }
+  };
+
+  const handleSongsClear = () => {
+    setSongs([]);
+    setCurrentSong(null);
+  };
+
   return (
     <div className="min-h-screen bg-black text-white p-4">
       <div className="max-w-6xl mx-auto">
@@ -106,6 +132,7 @@ export default function Home() {
               currentSong={currentSong}
               songs={songs}
               setCurrentSong={setCurrentSong}
+              onSongUpdate={handleSongUpdate}
             />
           </div>
 
@@ -116,6 +143,7 @@ export default function Home() {
               onSongSelect={handleSongSelect}
               onSongRemove={handleSongRemove}
               onSongsAdd={handleSongsAdd}
+              onSongsClear={handleSongsClear}
             />
           </div>
 
@@ -123,6 +151,8 @@ export default function Home() {
             <PlaylistManager
               songs={songs}
               onPlaylistSelect={handlePlaylistSelect}
+              onUpdateSongs={setSongs}
+              onSongUpdate={handleSongUpdate}
             />
           </div>
         </div>

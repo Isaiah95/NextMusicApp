@@ -14,6 +14,8 @@ export default function SongItem({ song, isCurrent, onSelect, onRemove }: SongIt
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(song.title);
   const [editArtist, setEditArtist] = useState(song.artist);
+  const [editAlbum, setEditAlbum] = useState(song.album || '');
+  const [editCategory, setEditCategory] = useState(song.category || '');
 
   const formatTime = (time: number) => {
     const minutes = Math.floor(time / 60);
@@ -24,12 +26,16 @@ export default function SongItem({ song, isCurrent, onSelect, onRemove }: SongIt
   const handleSave = () => {
     song.title = editTitle;
     song.artist = editArtist;
+    song.album = editAlbum || undefined;
+    song.category = editCategory || undefined;
     setIsEditing(false);
   };
 
   const handleCancel = () => {
     setEditTitle(song.title);
     setEditArtist(song.artist);
+    setEditAlbum(song.album || '');
+    setEditCategory(song.category || '');
     setIsEditing(false);
   };
 
@@ -69,6 +75,22 @@ export default function SongItem({ song, isCurrent, onSelect, onRemove }: SongIt
                 className="w-full p-1 bg-gray-600 rounded text-white text-sm"
                 onClick={(e) => e.stopPropagation()}
               />
+              <input
+                type="text"
+                value={editAlbum}
+                onChange={(e) => setEditAlbum(e.target.value)}
+                placeholder="Album"
+                className="w-full p-1 bg-gray-600 rounded text-white text-sm"
+                onClick={(e) => e.stopPropagation()}
+              />
+              <input
+                type="text"
+                value={editCategory}
+                onChange={(e) => setEditCategory(e.target.value)}
+                placeholder="Category"
+                className="w-full p-1 bg-gray-600 rounded text-white text-sm"
+                onClick={(e) => e.stopPropagation()}
+              />
               <div className="flex space-x-1">
                 <button
                   onClick={(e) => {
@@ -94,6 +116,18 @@ export default function SongItem({ song, isCurrent, onSelect, onRemove }: SongIt
             <>
               <h4 className="font-medium">{song.title}</h4>
               <p className="text-sm text-gray-400">{song.artist}</p>
+              {song.album && <p className="text-xs text-gray-500">{song.album}</p>}
+              {song.category && <p className="text-xs text-gray-500">{song.category}</p>}
+              {song.year && <p className="text-xs text-gray-500">Year: {song.year}</p>}
+              {song.tags && song.tags.length > 0 && (
+                <p className="text-xs text-gray-500">Tags: {song.tags.join(', ')}</p>
+              )}
+              {song.fetchedMetadata?.genres && song.fetchedMetadata.genres.length > 0 && (
+                <p className="text-xs text-gray-500">Genres: {song.fetchedMetadata.genres.join(', ')}</p>
+              )}
+              {song.fetchedMetadata?.releaseDate && (
+                <p className="text-xs text-gray-500">Release: {song.fetchedMetadata.releaseDate}</p>
+              )}
             </>
           )}
         </div>

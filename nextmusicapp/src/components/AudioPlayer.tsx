@@ -7,9 +7,10 @@ interface AudioPlayerProps {
   currentSong: Song | null;
   songs: Song[];
   setCurrentSong: (song: Song) => void;
+  onSongUpdate?: (song: Song) => void;
 }
 
-export default function AudioPlayer({ currentSong, songs, setCurrentSong }: AudioPlayerProps) {
+export default function AudioPlayer({ currentSong, songs, setCurrentSong, onSongUpdate }: AudioPlayerProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -116,6 +117,12 @@ export default function AudioPlayer({ currentSong, songs, setCurrentSong }: Audi
   };
 
   const handleSongEnd = () => {
+    // Increment play count when song ends
+    if (currentSong && onSongUpdate) {
+      const updatedSong = { ...currentSong, playCount: (currentSong.playCount || 0) + 1 };
+      onSongUpdate(updatedSong);
+    }
+
     if (loopMode === 'single') {
       if (audioRef.current) {
         audioRef.current.currentTime = 0;
