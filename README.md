@@ -2,6 +2,14 @@
 
 A modern music player application built with Next.js, React, and TypeScript. This app allows users to manage playlists, play audio files, and display cover artwork extracted from local music files.
 
+## Downloads
+
+Download the Windows app from the latest GitHub release:
+
+- [Download the latest Windows installer](https://github.com/Isaiah95/NextMusicApp/releases/latest)
+
+On the release page, open **Assets** and download `Next.Music.App.Setup.0.1.0.exe`. Run the installer and follow the prompts to install Next Music App for Windows.
+
 ## Features
 
 - **Playlist Management**: Add and manage your music collection
@@ -21,7 +29,7 @@ A modern music player application built with Next.js, React, and TypeScript. Thi
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/yourusername/NextMusicApp.git
+   git clone https://github.com/Isaiah95/NextMusicApp.git
    cd NextMusicApp
    ```
 

@@ -2,6 +2,10 @@
 
 A music player for the browser, Android, and iOS. The mobile apps use Capacitor to package the Next.js interface.
 
+## Downloads
+
+Download the Windows installer from the [latest GitHub release](https://github.com/Isaiah95/NextMusicApp/releases/latest). Open **Assets**, download `Next.Music.App.Setup.0.1.0.exe`, run it, and follow the installation prompts.
+
 ## Run in a browser
 
 ```bash
