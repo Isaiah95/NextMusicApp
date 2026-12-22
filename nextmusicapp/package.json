@@ -2,19 +2,30 @@
   "name": "nextmusicapp",
   "version": "0.1.0",
   "private": true,
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build --turbopack",
-    "start": "next start",
-    "lint": "eslint"
+    "build": "next build --turbopack --no-lint",
+    "start": "serve out",
+    "lint": "eslint",
+    "mobile:sync": "npm run build && cap sync",
+    "mobile:sync:android": "npm run build && cap sync android",
+    "mobile:sync:ios": "npm run build && cap sync ios",
+    "mobile:android": "cap open android",
+    "mobile:ios": "cap open ios",
+    "desktop:dev": "npm run build && electron electron/main.cjs",
+    "desktop:build": "npm run build && electron-builder --win nsis"
   },
   "dependencies": {
-    "music-metadata-browser": "^2.5.11",
-    "next": "15.5.5",
-    "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "serve": "^14.2.8"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "electron": "^40.0.0",
+    "electron-builder": "^26.4.0",
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
@@ -22,7 +33,30 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.5",
+    "music-metadata-browser": "^2.5.11",
+    "next": "15.5.5",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "build": {
+    "appId": "com.nextmusicapp.desktop",
+    "productName": "Next Music App",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**/*",
+      "out/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
   }
 }

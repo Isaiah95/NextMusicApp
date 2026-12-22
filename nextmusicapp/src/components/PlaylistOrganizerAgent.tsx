@@ -342,9 +342,9 @@ export default function PlaylistOrganizerAgent({ songs, onCreatePlaylist, onUpda
   };
 
   return (
-    <div className="bg-gray-800 p-4 rounded-lg text-white">
+    <div className="theme-panel p-4 rounded-lg">
       <h3 className="text-lg font-medium mb-2">Playlist Organizer Agent</h3>
-      <p className="text-sm text-gray-400 mb-4">
+      <p className="text-sm theme-muted mb-4">
         AI-powered suggestions to help organize your music collection.
       </p>
 
@@ -358,14 +358,14 @@ export default function PlaylistOrganizerAgent({ songs, onCreatePlaylist, onUpda
           value={playlistType}
           onChange={(e) => setPlaylistType(e.target.value)}
           placeholder="Enter playlist type"
-          className="w-full p-2 bg-gray-700 text-white rounded border border-gray-600 focus:border-purple-500 focus:outline-none"
+          className="w-full p-2 theme-field rounded focus:border-accent focus:outline-none"
         />
       </div>
 
       <button
         onClick={analyzeAndSuggest}
         disabled={isAnalyzing}
-        className="w-full p-2 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 rounded transition-colors mb-4"
+        className="w-full p-2 theme-accent disabled:opacity-50 rounded transition-colors mb-4"
       >
         {isAnalyzing ? 'Analyzing...' : 'Analyze & Suggest'}
       </button>
@@ -374,12 +374,12 @@ export default function PlaylistOrganizerAgent({ songs, onCreatePlaylist, onUpda
         <div className="space-y-3">
           <h4 className="font-medium">Suggestions:</h4>
           {suggestions.map(suggestion => (
-            <div key={suggestion.id} className="bg-gray-700 p-3 rounded">
+            <div key={suggestion.id} className="theme-raised p-3 rounded">
               <h5 className="font-medium">{suggestion.title}</h5>
-              <p className="text-sm text-gray-400 mb-2">{suggestion.description}</p>
+              <p className="text-sm theme-muted mb-2">{suggestion.description}</p>
               <button
                 onClick={() => applySuggestion(suggestion)}
-                className="px-3 py-1 bg-green-600 hover:bg-green-700 rounded text-sm"
+                className="px-3 py-1 theme-accent rounded text-sm"
               >
                 Apply
               </button>
@@ -389,7 +389,7 @@ export default function PlaylistOrganizerAgent({ songs, onCreatePlaylist, onUpda
       )}
 
       {suggestions.length === 0 && !isAnalyzing && (
-        <p className="text-gray-400 text-sm">Click "Analyze & Suggest" to get organization ideas.</p>
+        <p className="theme-muted text-sm">Click "Analyze & Suggest" to get organization ideas.</p>
       )}
     </div>
   );

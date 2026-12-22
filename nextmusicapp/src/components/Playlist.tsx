@@ -1,9 +1,21 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import type { InputHTMLAttributes } from 'react';
 import { Song } from '@/lib/types';
 import SongItem from './SongItem';
 import { parseBlob } from 'music-metadata-browser';
+
+interface DirectoryInputAttributes extends InputHTMLAttributes<HTMLInputElement> {
+  webkitdirectory: string;
+}
+
+const directoryInputAttributes: DirectoryInputAttributes = {
+  webkitdirectory: '',
+  multiple: true,
+};
+
+const AUDIO_FILE_EXTENSION = /\.(aac|aiff|alac|flac|m4a|mp3|oga|ogg|opus|wav|wma)$/i;
 
 function fileToDataUrl(file: File | Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -27,6 +39,9 @@ export default function Playlist({ songs, currentSong, onSongSelect, onSongRemov
   const [selectedFiles, setSelectedFiles] = useState<FileList | null>(null);
   const [selectedFolderFiles, setSelectedFolderFiles] = useState<FileList | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [fileImportMessage, setFileImportMessage] = useState('');
+  const [folderImportMessage, setFolderImportMessage] = useState('');
+  const [isImportingFolder, setIsImportingFolder] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
 
@@ -34,6 +49,7 @@ export default function Playlist({ songs, currentSong, onSongSelect, onSongRemov
     const files = e.target.files;
     if (files) {
       setSelectedFiles(files);
+      setFileImportMessage('');
     }
   };
 
@@ -41,19 +57,25 @@ export default function Playlist({ songs, currentSong, onSongSelect, onSongRemov
     const files = e.target.files;
     if (files) {
       setSelectedFolderFiles(files);
+      setFolderImportMessage('');
     }
   };
 
   const processFiles = async (files: FileList) => {
-    const audioFiles = Array.from(files).filter(file => file.type.startsWith('audio/'));
+    const audioFiles = Array.from(files).filter(
+      file => file.type.startsWith('audio/') || AUDIO_FILE_EXTENSION.test(file.name)
+    );
 
     const newSongs: Song[] = [];
 
     for (const file of audioFiles) {
       const url = URL.createObjectURL(file);
-      const audio = new Audio(url);
-      const duration = await new Promise<number>((resolve) => {
-        audio.onloadedmetadata = () => resolve(audio.duration);
+      const audio = new Audio();
+      const duration = await new Promise<number>((resolve, reject) => {
+        audio.addEventListener('loadedmetadata', () => resolve(audio.duration), { once: true });
+        audio.addEventListener('error', () => reject(new Error(`Could not read audio file "${file.name}".`)), { once: true });
+        audio.src = url;
+        audio.load();
       });
 
       // Parse metadata
@@ -108,30 +130,50 @@ export default function Playlist({ songs, currentSong, onSongSelect, onSongRemov
 
   const addSongs = async () => {
     if (selectedFiles) {
-      const newSongs = await processFiles(selectedFiles);
-      // Filter out duplicates based on title, artist, and album
-      const existingKeys = new Set(songs.map(song => `${song.title}-${song.artist}-${song.album || ''}`));
-      const uniqueNewSongs = newSongs.filter(song => !existingKeys.has(`${song.title}-${song.artist}-${song.album || ''}`));
-      onSongsAdd(uniqueNewSongs);
+      try {
+        const newSongs = await processFiles(selectedFiles);
+        // Filter out duplicates based on title, artist, and album
+        const existingKeys = new Set(songs.map(song => `${song.title}-${song.artist}-${song.album || ''}`));
+        const uniqueNewSongs = newSongs.filter(song => !existingKeys.has(`${song.title}-${song.artist}-${song.album || ''}`));
+        onSongsAdd(uniqueNewSongs);
 
-      setSelectedFiles(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
+        setSelectedFiles(null);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+      } catch (error) {
+        console.error('Failed to add selected songs:', error);
+        setFileImportMessage(error instanceof Error ? error.message : 'Could not add the selected songs.');
       }
     }
   };
 
   const addFolderSongs = async () => {
-    if (selectedFolderFiles) {
-      const newSongs = await processFiles(selectedFolderFiles);
-      // Filter out duplicates based on title, artist, and album
-      const existingKeys = new Set(songs.map(song => `${song.title}-${song.artist}-${song.album || ''}`));
-      const uniqueNewSongs = newSongs.filter(song => !existingKeys.has(`${song.title}-${song.artist}-${song.album || ''}`));
-      onSongsAdd(uniqueNewSongs);
+    if (selectedFolderFiles?.length) {
+      setIsImportingFolder(true);
+      setFolderImportMessage('');
+      try {
+        const newSongs = await processFiles(selectedFolderFiles);
+        if (newSongs.length === 0) {
+          setFolderImportMessage('No audio files were found in the selected folder.');
+          return;
+        }
 
-      setSelectedFolderFiles(null);
-      if (folderInputRef.current) {
-        folderInputRef.current.value = '';
+        // Filter out duplicates based on title, artist, and album
+        const existingKeys = new Set(songs.map(song => `${song.title}-${song.artist}-${song.album || ''}`));
+        const uniqueNewSongs = newSongs.filter(song => !existingKeys.has(`${song.title}-${song.artist}-${song.album || ''}`));
+        onSongsAdd(uniqueNewSongs);
+        setFolderImportMessage(`Added ${uniqueNewSongs.length} song${uniqueNewSongs.length === 1 ? '' : 's'}.`);
+
+        setSelectedFolderFiles(null);
+        if (folderInputRef.current) {
+          folderInputRef.current.value = '';
+        }
+      } catch (error) {
+        console.error('Failed to add songs from folder:', error);
+        setFolderImportMessage(error instanceof Error ? error.message : 'Could not add songs from this folder.');
+      } finally {
+        setIsImportingFolder(false);
       }
     }
   };
@@ -142,7 +184,7 @@ export default function Playlist({ songs, currentSong, onSongSelect, onSongRemov
   );
 
   return (
-    <div className="bg-gray-800 p-4 rounded-lg text-white">
+    <div className="theme-panel p-4 rounded-lg">
       <h2 className="text-xl font-semibold mb-4">Playlist ({songs.length} songs)</h2>
 
       <input
@@ -150,7 +192,7 @@ export default function Playlist({ songs, currentSong, onSongSelect, onSongRemov
         placeholder="Search songs..."
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
-        className="w-full p-2 mb-4 bg-gray-700 rounded text-white placeholder-gray-400"
+        className="w-full p-2 mb-4 theme-field rounded"
       />
 
       <div className="space-y-2 mb-4 max-h-96 overflow-y-auto playlist-scroll">
@@ -165,7 +207,7 @@ export default function Playlist({ songs, currentSong, onSongSelect, onSongRemov
         ))}
       </div>
 
-      <div className="border-t border-gray-700 pt-4">
+      <div className="border-t border-current/20 pt-4">
         <div className="mb-4">
           <button
             onClick={() => {
@@ -189,15 +231,16 @@ export default function Playlist({ songs, currentSong, onSongSelect, onSongRemov
               accept="audio/*"
               multiple
               onChange={handleFilesChange}
-              className="w-full p-2 bg-gray-700 rounded text-white"
+              className="w-full p-2 theme-field rounded"
             />
-            {selectedFiles && <p className="text-sm text-gray-400">Selected {selectedFiles.length} files</p>}
+            {selectedFiles && <p className="text-sm theme-muted">Selected {selectedFiles.length} files</p>}
             <button
               onClick={addSongs}
-              className="w-full p-2 mt-2 bg-blue-600 hover:bg-blue-700 rounded transition-colors"
+              className="w-full p-2 mt-2 theme-accent rounded transition-colors"
             >
               Add Selected Songs
             </button>
+            {fileImportMessage && <p className="text-sm theme-muted mt-2" role="status">{fileImportMessage}</p>}
           </div>
 
           <div>
@@ -205,17 +248,26 @@ export default function Playlist({ songs, currentSong, onSongSelect, onSongRemov
             <input
               ref={folderInputRef}
               type="file"
-              {...({ webkitdirectory: '' } as any)}
+              {...directoryInputAttributes}
               onChange={handleFolderChange}
-              className="w-full p-2 bg-gray-700 rounded text-white"
+              className="hidden"
             />
-            {selectedFolderFiles && <p className="text-sm text-gray-400">Selected {selectedFolderFiles.length} files from folder</p>}
+            <button
+              type="button"
+              onClick={() => folderInputRef.current?.click()}
+              className="w-full p-2 theme-field rounded"
+            >
+              Choose Music Folder
+            </button>
+            {selectedFolderFiles && <p className="text-sm theme-muted mt-2">Selected {selectedFolderFiles.length} files from folder</p>}
             <button
               onClick={addFolderSongs}
-              className="w-full p-2 mt-2 bg-green-600 hover:bg-green-700 rounded transition-colors"
+              disabled={!selectedFolderFiles?.length || isImportingFolder}
+              className="w-full p-2 mt-2 theme-accent rounded transition-colors"
             >
-              Add All Music from Folder
+              {isImportingFolder ? 'Adding Songs...' : 'Add All Music from Folder'}
             </button>
+            {folderImportMessage && <p className="text-sm theme-muted mt-2" role="status">{folderImportMessage}</p>}
           </div>
         </div>
       </div>

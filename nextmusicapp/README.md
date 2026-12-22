@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Next Music App
 
-## Getting Started
+A music player for the browser, Android, and iOS. The mobile apps use Capacitor to package the Next.js interface.
 
-First, run the development server:
+## Run in a browser
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+For a production web build, run `npm run build`; serve the generated `out` directory with `npm start`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Run as a Windows desktop app
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Install Node.js, then install dependencies and launch the app in its desktop window:
 
-## Learn More
+```bash
+npm install
+npm run desktop:dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+To create a Windows installer, run:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run desktop:build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The installer is written to `release`. Rebuild it after changing the web app.
 
-## Deploy on Vercel
+## Run as a mobile app
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Install Android Studio for Android development. iOS development requires macOS and Xcode. The Android and iOS project folders are included in this repository.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+After installing dependencies, build the web app and sync it to Android:
+
+```bash
+npm install
+npm run mobile:sync:android
+npm run mobile:android
+```
+
+Run the app from Android Studio. For iOS, use a Mac and run:
+
+```bash
+npm run mobile:sync:ios
+npm run mobile:ios
+```
+
+Then build and run it from Xcode. `npm run mobile:sync` rebuilds the web app and syncs both platforms. On Windows, use `mobile:sync:android`; iOS syncing and builds must be done on macOS. If you intentionally recreate a missing native project, run `npx cap add android` or `npx cap add ios` once before syncing.

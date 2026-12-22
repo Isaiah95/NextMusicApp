@@ -1,0 +1,26 @@
+/* Defaults for the Daylight theme; ThemeSettings overrides these at runtime. */
+:root {
+  --app-bg: #f5f7fa;
+  --app-surface: #ffffff;
+  --app-text: #17202e;
+  --app-accent: #2f5bea;
+  --app-on-accent: #ffffff;
+}
+
+/* Adds bg-app, bg-surface, text-ink, bg-accent, text-on-accent, etc. */
+@theme inline {
+  --color-app: var(--app-bg);
+  --color-surface: var(--app-surface);
+  --color-ink: var(--app-text);
+  --color-accent: var(--app-accent);
+  --color-on-accent: var(--app-on-accent);
+}
+
+html body {
+  background: var(--app-bg);
+  color: var(--app-text);
+}
+
+input[type="range"] {
+  accent-color: var(--app-accent);
+}

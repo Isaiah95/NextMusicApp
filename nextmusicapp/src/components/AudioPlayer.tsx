@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Song } from '@/lib/types';
+import Icon from './Icon';
 
 interface AudioPlayerProps {
   currentSong: Song | null;
@@ -141,14 +142,14 @@ export default function AudioPlayer({ currentSong, songs, setCurrentSong, onSong
 
   if (!currentSong) {
     return (
-      <div className="bg-gray-800 p-4 rounded-lg text-white">
+      <div className="theme-panel p-4 rounded-lg">
         <p>No song selected</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-gray-800 p-4 rounded-lg text-white">
+    <div className="theme-panel p-4 rounded-lg">
       <div className="mb-4 flex items-center space-x-4">
         {currentSong.coverArt ? (
           <img
@@ -157,13 +158,13 @@ export default function AudioPlayer({ currentSong, songs, setCurrentSong, onSong
             className="w-16 h-16 object-cover rounded"
           />
         ) : (
-          <div className="w-16 h-16 bg-gray-600 rounded flex items-center justify-center">
-            <span className="text-gray-400 text-2xl">🎵</span>
+          <div className="w-16 h-16 theme-raised rounded flex items-center justify-center">
+            <Icon name="music" className="theme-muted h-8 w-8" />
           </div>
         )}
         <div>
           <h3 className="text-lg font-semibold">{currentSong.title}</h3>
-          <p className="text-gray-400">{currentSong.artist}</p>
+          <p className="theme-muted">{currentSong.artist}</p>
         </div>
       </div>
 
@@ -177,33 +178,40 @@ export default function AudioPlayer({ currentSong, songs, setCurrentSong, onSong
       <div className="flex items-center justify-center space-x-4 mb-4">
         <button
           onClick={handlePrevious}
-          className="p-2 rounded-full hover:bg-gray-700 transition-colors"
+          aria-label="Previous song"
+          className="p-2 rounded-full theme-hover transition-colors"
         >
-          ⏮️
+          <Icon name="previous" />
         </button>
         <button
           onClick={togglePlayPause}
-          className="p-3 rounded-full bg-blue-600 hover:bg-blue-700 transition-colors"
+          aria-label={isPlaying ? 'Pause' : 'Play'}
+          className="p-3 rounded-full theme-accent transition-colors"
         >
-          {isPlaying ? '⏸️' : '▶️'}
+          <Icon name={isPlaying ? 'pause' : 'play'} className="h-6 w-6" />
         </button>
         <button
           onClick={handleNext}
-          className="p-2 rounded-full hover:bg-gray-700 transition-colors"
+          aria-label="Next song"
+          className="p-2 rounded-full theme-hover transition-colors"
         >
-          ⏭️
+          <Icon name="next" />
         </button>
         <button
           onClick={() => setLoopMode(loopMode === 'single' ? 'playlist' : 'single')}
-          className={`p-2 rounded-full hover:bg-gray-700 transition-colors ${loopMode === 'single' ? 'bg-green-600' : 'bg-blue-600'}`}
+          aria-label={`Repeat mode: ${loopMode === 'single' ? 'single song' : 'playlist'}`}
+          aria-pressed={loopMode === 'single'}
+          className={`p-2 rounded-full theme-accent transition-colors ${loopMode === 'single' ? 'font-bold' : ''}`}
         >
-          {loopMode === 'single' ? '🔄' : '🔁'}
+          <Icon name={loopMode === 'single' ? 'repeat-one' : 'repeat'} />
         </button>
         <button
           onClick={() => setShuffleMode(!shuffleMode)}
-          className={`p-2 rounded-full hover:bg-gray-700 transition-colors ${shuffleMode ? 'bg-purple-600' : 'bg-blue-600'}`}
+          aria-label={shuffleMode ? 'Disable shuffle' : 'Enable shuffle'}
+          aria-pressed={shuffleMode}
+          className={`p-2 rounded-full theme-accent transition-colors ${shuffleMode ? 'font-bold' : ''}`}
         >
-          🔀
+          <Icon name="shuffle" />
         </button>
       </div>
 
@@ -214,9 +222,9 @@ export default function AudioPlayer({ currentSong, songs, setCurrentSong, onSong
           max={duration}
           value={currentTime}
           onChange={handleSeek}
-          className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+          className="w-full h-2 theme-raised rounded-lg appearance-none cursor-pointer"
         />
-        <div className="flex justify-between text-sm text-gray-400 mt-1">
+        <div className="flex justify-between text-sm theme-muted mt-1">
           <span>{formatTime(currentTime)}</span>
           <span>{formatTime(duration)}</span>
         </div>
@@ -225,9 +233,10 @@ export default function AudioPlayer({ currentSong, songs, setCurrentSong, onSong
       <div className="flex items-center space-x-2">
         <button
           onClick={toggleMute}
-          className="text-sm hover:bg-gray-700 p-1 rounded transition-colors"
+          aria-label={isMuted ? 'Unmute' : 'Mute'}
+          className="text-sm theme-hover p-1 rounded transition-colors"
         >
-          {isMuted ? '🔇' : '🔊'}
+          <Icon name={isMuted ? 'volume-muted' : 'volume'} />
         </button>
         <input
           type="range"
@@ -236,7 +245,7 @@ export default function AudioPlayer({ currentSong, songs, setCurrentSong, onSong
           step="0.1"
           value={volume}
           onChange={handleVolumeChange}
-          className="flex-1 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+          className="flex-1 h-2 theme-raised rounded-lg appearance-none cursor-pointer"
         />
       </div>
     </div>

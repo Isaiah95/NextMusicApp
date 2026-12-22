@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Next Music App</string>
+    <string name="title_activity_main">Next Music App</string>
+    <string name="package_name">com.nextmusicapp.player</string>
+    <string name="custom_url_scheme">com.nextmusicapp.player</string>
+</resources>

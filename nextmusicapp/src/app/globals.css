@@ -1,28 +1,55 @@
 @import "tailwindcss";
+@import "./theme.css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body {
+  background: var(--app-bg);
+  color: var(--app-text);
+  font-family: Arial, Helvetica, sans-serif;
 }
 
-body {
-  background: #000000;
-  color: #ffffff;
-  font-family: Arial, Helvetica, sans-serif;
+.theme-panel {
+  background-color: var(--app-surface);
+  color: var(--app-text);
+}
+
+.theme-raised {
+  background-color: color-mix(in srgb, var(--app-text) 9%, var(--app-surface));
+}
+
+.theme-muted {
+  color: color-mix(in srgb, var(--app-text) 65%, var(--app-surface));
+}
+
+.theme-field {
+  background-color: color-mix(in srgb, var(--app-text) 7%, var(--app-surface));
+  color: var(--app-text);
+  border: 1px solid color-mix(in srgb, var(--app-text) 22%, var(--app-surface));
+}
+
+.theme-accent {
+  background-color: var(--app-accent);
+  color: var(--app-on-accent);
+}
+
+.theme-accent:hover {
+  filter: brightness(0.9);
+}
+
+.theme-hover:hover {
+  background-color: color-mix(in srgb, var(--app-text) 10%, var(--app-surface));
+}
+
+.theme-field::placeholder {
+  color: color-mix(in srgb, var(--app-text) 55%, var(--app-surface));
 }
 
 /* Custom scrollbar for playlist */
@@ -31,15 +58,15 @@ body {
 }
 
 .playlist-scroll::-webkit-scrollbar-track {
-  background: #1f2937;
+  background: var(--app-bg);
   border-radius: 4px;
 }
 
 .playlist-scroll::-webkit-scrollbar-thumb {
-  background: #374151;
+  background: color-mix(in srgb, var(--app-text) 30%, var(--app-surface));
   border-radius: 4px;
 }
 
 .playlist-scroll::-webkit-scrollbar-thumb:hover {
-  background: #4b5563;
+  background: color-mix(in srgb, var(--app-text) 45%, var(--app-surface));
 }

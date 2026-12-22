@@ -4,13 +4,17 @@ import { useState, useEffect } from 'react';
 import AudioPlayer from '@/components/AudioPlayer';
 import Playlist from '@/components/Playlist';
 import PlaylistManager from '@/components/PlaylistManager';
+import ThemeSettings from '@/components/ThemeSettings';
 import { Song, Playlist as PlaylistType } from '@/lib/types';
 import { loadSongs, saveSongs, loadCurrentSongId, saveCurrentSongId } from '@/lib/storage';
 import { categorizeSong } from '@/lib/categorize';
 import { sampleSongs } from '@/lib/sampleSongs';
 
+const SAMPLE_SONG_IDS = new Set(sampleSongs.map(song => song.id));
+
 export default function Home() {
   const [songs, setSongs] = useState<Song[]>([]);
+  const [uploadedSongs, setUploadedSongs] = useState<Song[]>([]);
   const [currentSong, setCurrentSong] = useState<Song | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
 
@@ -36,6 +40,10 @@ export default function Home() {
 
     const updatedSongs = [...songs, ...categorizedSongs];
     setSongs(updatedSongs);
+    setUploadedSongs(previousSongs => {
+      const knownIds = new Set(previousSongs.map(song => song.id));
+      return [...previousSongs, ...categorizedSongs.filter(song => !knownIds.has(song.id))];
+    });
     if (!currentSong && categorizedSongs.length > 0) {
       setCurrentSong(categorizedSongs[0]);
     }
@@ -47,6 +55,7 @@ export default function Home() {
       try {
         const loadedSongs = await loadSongs();
         const currentSongId = await loadCurrentSongId();
+        setUploadedSongs(loadedSongs.filter(song => !SAMPLE_SONG_IDS.has(song.id)));
 
         let songsToUse = loadedSongs;
 
@@ -122,9 +131,12 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-white p-4">
+    <div className="min-h-screen bg-app text-ink p-4">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-3xl font-bold text-center mb-8">Next Music App</h1>
+        <div className="mb-6">
+          <ThemeSettings />
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div>
@@ -150,6 +162,7 @@ export default function Home() {
           <div>
             <PlaylistManager
               songs={songs}
+              uploadedSongs={uploadedSongs}
               onPlaylistSelect={handlePlaylistSelect}
               onUpdateSongs={setSongs}
               onSongUpdate={handleSongUpdate}

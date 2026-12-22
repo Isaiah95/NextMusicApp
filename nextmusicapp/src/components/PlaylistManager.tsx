@@ -9,12 +9,15 @@ import PlaylistOrganizerAgent from './PlaylistOrganizerAgent';
 
 interface PlaylistManagerProps {
   songs: Song[];
+  uploadedSongs: Song[];
   onPlaylistSelect: (playlist: Playlist) => void;
   onUpdateSongs?: (songs: Song[]) => void;
   onSongUpdate?: (song: Song) => void;
 }
 
-export default function PlaylistManager({ songs, onPlaylistSelect, onUpdateSongs }: PlaylistManagerProps) {
+const ALL_UPLOADED_PLAYLIST_ID = 'all-uploaded-music';
+
+export default function PlaylistManager({ songs, uploadedSongs, onPlaylistSelect, onUpdateSongs }: PlaylistManagerProps) {
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [newPlaylistName, setNewPlaylistName] = useState('');
@@ -43,6 +46,36 @@ export default function PlaylistManager({ songs, onPlaylistSelect, onUpdateSongs
     }
   }, [playlists, isLoaded]);
 
+  useEffect(() => {
+    if (!isLoaded || uploadedSongs.length === 0) return;
+
+    setPlaylists(currentPlaylists => {
+      const existingPlaylist = currentPlaylists.find(playlist => playlist.id === ALL_UPLOADED_PLAYLIST_ID);
+      const allSongs = [...(existingPlaylist?.songs || [])];
+      const knownSongIds = new Set(allSongs.map(song => song.id));
+      for (const song of uploadedSongs) {
+        if (!knownSongIds.has(song.id)) {
+          allSongs.push(song);
+          knownSongIds.add(song.id);
+        }
+      }
+
+      if (existingPlaylist?.songs.length === allSongs.length) {
+        return currentPlaylists;
+      }
+
+      const allUploadedPlaylist: Playlist = {
+        id: ALL_UPLOADED_PLAYLIST_ID,
+        name: 'All Uploaded Music',
+        songs: allSongs,
+      };
+
+      return existingPlaylist
+        ? currentPlaylists.map(playlist => playlist.id === ALL_UPLOADED_PLAYLIST_ID ? allUploadedPlaylist : playlist)
+        : [...currentPlaylists, allUploadedPlaylist];
+    });
+  }, [isLoaded, uploadedSongs]);
+
   const createPlaylistFromCategory = () => {
     if (!selectedCategory || !newPlaylistName.trim()) return;
 
@@ -65,7 +98,7 @@ export default function PlaylistManager({ songs, onPlaylistSelect, onUpdateSongs
   };
 
   return (
-    <div className="bg-gray-800 p-4 rounded-lg text-white">
+    <div className="theme-panel p-4 rounded-lg">
       <h2 className="text-xl font-semibold mb-4">Playlist Manager</h2>
 
       {/* Create Playlist Section */}
@@ -75,7 +108,7 @@ export default function PlaylistManager({ songs, onPlaylistSelect, onUpdateSongs
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="w-full p-2 bg-gray-700 rounded text-white"
+            className="w-full p-2 theme-field rounded"
           >
             <option value="">Select a category</option>
             {categories.map(category => (
@@ -87,12 +120,12 @@ export default function PlaylistManager({ songs, onPlaylistSelect, onUpdateSongs
             placeholder="Playlist name"
             value={newPlaylistName}
             onChange={(e) => setNewPlaylistName(e.target.value)}
-            className="w-full p-2 bg-gray-700 rounded text-white placeholder-gray-400"
+            className="w-full p-2 theme-field rounded"
           />
           <button
             onClick={createPlaylistFromCategory}
             disabled={!selectedCategory || !newPlaylistName.trim()}
-            className="w-full p-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 rounded transition-colors"
+            className="w-full p-2 theme-accent disabled:opacity-50 rounded transition-colors"
           >
             Create Playlist
           </button>
@@ -103,19 +136,19 @@ export default function PlaylistManager({ songs, onPlaylistSelect, onUpdateSongs
       <div className="mb-6">
         <h3 className="text-lg font-medium mb-2">Your Playlists</h3>
         {playlists.length === 0 ? (
-          <p className="text-gray-400">No playlists created yet.</p>
+          <p className="theme-muted">No playlists created yet.</p>
         ) : (
           <div className="space-y-2">
             {playlists.map(playlist => (
-              <div key={playlist.id} className="bg-gray-700 p-3 rounded flex justify-between items-center">
+              <div key={playlist.id} className="theme-raised p-3 rounded flex justify-between items-center">
                 <div>
                   <h4 className="font-medium">{playlist.name}</h4>
-                  <p className="text-sm text-gray-400">{playlist.songs.length} songs</p>
+                  <p className="text-sm theme-muted">{playlist.songs.length} songs</p>
                 </div>
                 <div className="flex space-x-2">
                   <button
                     onClick={() => onPlaylistSelect(playlist)}
-                    className="px-3 py-1 bg-green-600 hover:bg-green-700 rounded text-sm"
+                    className="px-3 py-1 theme-accent rounded text-sm"
                   >
                     Play
                   </button>

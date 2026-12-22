@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Song } from '@/lib/types';
+import Icon from './Icon';
 
 interface SongItemProps {
   song: Song;
@@ -42,7 +43,7 @@ export default function SongItem({ song, isCurrent, onSelect, onRemove }: SongIt
   return (
     <div
       className={`flex items-center justify-between p-3 rounded-lg cursor-pointer transition-colors ${
-        isCurrent ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+        isCurrent ? 'theme-accent' : 'theme-raised hover:brightness-110'
       }`}
       onClick={() => onSelect(song)}
     >
@@ -54,8 +55,8 @@ export default function SongItem({ song, isCurrent, onSelect, onRemove }: SongIt
             className="w-12 h-12 object-cover rounded"
           />
         ) : (
-          <div className="w-12 h-12 bg-gray-600 rounded flex items-center justify-center">
-            <span className="text-gray-400 text-xs">🎵</span>
+          <div className="w-12 h-12 theme-panel rounded flex items-center justify-center">
+            <Icon name="music" className="theme-muted h-6 w-6" />
           </div>
         )}
         <div className="flex-1">
@@ -65,14 +66,14 @@ export default function SongItem({ song, isCurrent, onSelect, onRemove }: SongIt
                 type="text"
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
-                className="w-full p-1 bg-gray-600 rounded text-white text-sm"
+                className="w-full p-1 theme-field rounded text-sm"
                 onClick={(e) => e.stopPropagation()}
               />
               <input
                 type="text"
                 value={editArtist}
                 onChange={(e) => setEditArtist(e.target.value)}
-                className="w-full p-1 bg-gray-600 rounded text-white text-sm"
+                className="w-full p-1 theme-field rounded text-sm"
                 onClick={(e) => e.stopPropagation()}
               />
               <input
@@ -80,7 +81,7 @@ export default function SongItem({ song, isCurrent, onSelect, onRemove }: SongIt
                 value={editAlbum}
                 onChange={(e) => setEditAlbum(e.target.value)}
                 placeholder="Album"
-                className="w-full p-1 bg-gray-600 rounded text-white text-sm"
+                className="w-full p-1 theme-field rounded text-sm"
                 onClick={(e) => e.stopPropagation()}
               />
               <input
@@ -88,7 +89,7 @@ export default function SongItem({ song, isCurrent, onSelect, onRemove }: SongIt
                 value={editCategory}
                 onChange={(e) => setEditCategory(e.target.value)}
                 placeholder="Category"
-                className="w-full p-1 bg-gray-600 rounded text-white text-sm"
+                className="w-full p-1 theme-field rounded text-sm"
                 onClick={(e) => e.stopPropagation()}
               />
               <div className="flex space-x-1">
@@ -106,7 +107,7 @@ export default function SongItem({ song, isCurrent, onSelect, onRemove }: SongIt
                     e.stopPropagation();
                     handleCancel();
                   }}
-                  className="text-gray-400 hover:text-gray-300 text-xs"
+                  className="theme-muted hover:opacity-80 text-xs"
                 >
                   Cancel
                 </button>
@@ -115,42 +116,44 @@ export default function SongItem({ song, isCurrent, onSelect, onRemove }: SongIt
           ) : (
             <>
               <h4 className="font-medium">{song.title}</h4>
-              <p className="text-sm text-gray-400">{song.artist}</p>
-              {song.album && <p className="text-xs text-gray-500">{song.album}</p>}
-              {song.category && <p className="text-xs text-gray-500">{song.category}</p>}
-              {song.year && <p className="text-xs text-gray-500">Year: {song.year}</p>}
+              <p className="text-sm theme-muted">{song.artist}</p>
+              {song.album && <p className="text-xs theme-muted">{song.album}</p>}
+              {song.category && <p className="text-xs theme-muted">{song.category}</p>}
+              {song.year && <p className="text-xs theme-muted">Year: {song.year}</p>}
               {song.tags && song.tags.length > 0 && (
-                <p className="text-xs text-gray-500">Tags: {song.tags.join(', ')}</p>
+                <p className="text-xs theme-muted">Tags: {song.tags.join(', ')}</p>
               )}
               {song.fetchedMetadata?.genres && song.fetchedMetadata.genres.length > 0 && (
-                <p className="text-xs text-gray-500">Genres: {song.fetchedMetadata.genres.join(', ')}</p>
+                <p className="text-xs theme-muted">Genres: {song.fetchedMetadata.genres.join(', ')}</p>
               )}
               {song.fetchedMetadata?.releaseDate && (
-                <p className="text-xs text-gray-500">Release: {song.fetchedMetadata.releaseDate}</p>
+                <p className="text-xs theme-muted">Release: {song.fetchedMetadata.releaseDate}</p>
               )}
             </>
           )}
         </div>
       </div>
       <div className="flex items-center space-x-2">
-        <span className="text-sm text-gray-400">{formatTime(song.duration)}</span>
+        <span className="text-sm theme-muted">{formatTime(song.duration)}</span>
         <button
           onClick={(e) => {
             e.stopPropagation();
             setIsEditing(!isEditing);
           }}
+          aria-label={isEditing ? 'Stop editing song' : 'Edit song'}
           className="text-yellow-400 hover:text-yellow-300 transition-colors"
         >
-          ✏️
+          <Icon name="edit" />
         </button>
         <button
           onClick={(e) => {
             e.stopPropagation();
             onRemove(song.id);
           }}
+          aria-label={`Remove ${song.title}`}
           className="text-red-400 hover:text-red-300 transition-colors"
         >
-          🗑️
+          <Icon name="delete" />
         </button>
       </div>
     </div>
